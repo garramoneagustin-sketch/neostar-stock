@@ -247,9 +247,17 @@ export const GUIDES = [
     action: 'count-own', actionLabel: 'Abrir «Conteo físico»'
   },
   {
+    id: 'p-inicial', roles: ['punto'], title: 'Cargar todo lo que ya tengo en mi depósito',
+    strong: 'stock inicial primera vez',
+    keywords: 'cargar inicial primera vez empezar arrancar todo lo que tengo inventario relevamiento stock inicial',
+    steps: ['Tocá «Conteo físico».', 'En motivo escribí, por ejemplo, «carga del stock inicial».', 'Buscá cada material y escribí en «Contado» cuánto tenés. Lo que no tenés dejalo en blanco.', 'Tocá «Guardar conteo». Desde ahí, cada entrega que registres se descuenta sola.'],
+    notes: ['Aparece todo el catálogo: lo que todavía no tenés figura con 0 en «Sistema».', 'Si un material no está en el catálogo, avisale a Marketing para que lo dé de alta.', 'Marketing revisa los ajustes que hacen los depósitos.'],
+    action: 'count-own', actionLabel: 'Abrir «Conteo físico»'
+  },
+  {
     id: 'p-cargar', roles: ['punto'], title: 'Cargar stock que no vino desde Rosario',
     keywords: 'cargar agregar sumar stock llego por otro lado proveedor directo encontre encontré',
-    steps: ['Avisale a Marketing qué llegó, cuánto y de dónde.', 'Marketing lo carga con «+ Cargar stock» en tu depósito.'],
+    steps: ['Si es algo que ya tenías y nunca cargaste, usá «Conteo físico» (ver «Cargar todo lo que ya tengo en mi depósito»).', 'Si llegó algo nuevo por otro lado, avisale a Marketing qué llegó, cuánto y de dónde: lo carga con «+ Cargar stock» en tu depósito.'],
     notes: ['Lo que manda Rosario no hace falta cargarlo: se suma solo cuando recibís el envío.']
   },
   {
