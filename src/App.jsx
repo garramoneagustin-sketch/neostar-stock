@@ -2483,9 +2483,15 @@ function CountModal({ modal, setModal, items, destStock, destinations, reserved,
     const byId = Object.fromEntries(items.map(i => [i.id, i]));
     const list = !dest
       ? items.map(i => ({ id: i.id, label: itemLabel(i), cat: i.category, sys: i.stock_nucleo || 0, res: reserved?.[i.id] || 0 }))
-      : destStock.filter(r => r.destination_id === dest && byId[r.item_id]).map(r => ({ id: r.item_id, label: itemLabel(byId[r.item_id]), cat: byId[r.item_id].category, sys: r.qty, res: 0 }));
+      : (() => {
+          // En un depósito se lista todo el catálogo (con 0 si todavía no tiene), así se puede cargar el stock inicial
+          const own = Object.fromEntries(destStock.filter(r => r.destination_id === dest && byId[r.item_id]).map(r => [r.item_id, r.qty]));
+          return items
+            .filter(i => !modal.onlyOwn || own[i.id] !== undefined)
+            .map(i => ({ id: i.id, label: itemLabel(i), cat: i.category, sys: own[i.id] ?? 0, res: 0 }));
+        })();
     return list.sort((a, b) => a.label.localeCompare(b.label));
-  }, [dest, items, destStock, reserved]);
+  }, [dest, items, destStock, reserved, modal.onlyOwn]);
   const toks = norm((modal.q || '').trim()).split(/\s+/).filter(Boolean);
   const visible = rows.filter(r => !toks.length || toks.every(t => norm(`${r.label} ${r.cat}`).includes(t)));
   const has = (r) => counts[r.id] !== undefined && counts[r.id] !== '';
@@ -2513,7 +2519,9 @@ function CountModal({ modal, setModal, items, destStock, destinations, reserved,
           : <p className="full-width"><strong>{destinations.find(d => d.id === dest)?.name || 'Mi depósito'}</strong></p>}
         <label>Motivo del conteo *<input required value={modal.reason || ''} onChange={e => set({ reason: e.target.value })} placeholder="Ej: conteo mensual, carga del stock definitivo" /></label>
         <label className="full-width">Buscar material<input value={modal.q || ''} onChange={e => set({ q: e.target.value })} placeholder="Nombre, marca o categoría…" /></label>
+        {dest && <label className="full-width check-inline"><input type="checkbox" checked={!!modal.onlyOwn} onChange={e => set({ onlyOwn: e.target.checked })} /> Ver solo los materiales que ya están en este depósito</label>}
       </div>
+      {dest && !modal.onlyOwn && <p className="muted small">Se muestra todo el catálogo: los materiales que este depósito todavía no tiene aparecen con 0 en «Sistema». Cargá lo que tenés en «Contado» y se suman a tu depósito.</p>}
       <div className="count-tools">
         <button type="button" className="secondary-btn small-btn" onClick={fillBlank}>Completar lo que no toqué con lo que dice el sistema</button>
         <span className="muted small">{nCounted} de {rows.length} contados · {nDiff} con diferencia</span>
@@ -2534,7 +2542,7 @@ function CountModal({ modal, setModal, items, destStock, destinations, reserved,
                 </tr>
               );
             })}
-            {!visible.length && <tr><td colSpan="4" className="muted">{rows.length ? 'Ningún material coincide con la búsqueda.' : (dest ? 'Este depósito todavía no tiene stock registrado. Cargalo con «+ Cargar stock» en Depósitos y puntos o con «Importar planilla».' : 'No hay materiales.')}</td></tr>}
+            {!visible.length && <tr><td colSpan="4" className="muted">{rows.length ? 'Ningún material coincide con la búsqueda.' : (dest ? 'Este depósito todavía no tiene stock registrado. Destildá «Ver solo los materiales que ya están en este depósito» para cargarlo.' : 'No hay materiales.')}</td></tr>}
           </tbody>
         </table>
       </div>
