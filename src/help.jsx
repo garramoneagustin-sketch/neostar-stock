@@ -194,6 +194,12 @@ export const GUIDES = [
     action: 'goto:stock', actionLabel: 'Ir a Materiales', related: ['alertas']
   },
   {
+    id: 'exportar-stock', roles: ['staff'], title: 'Descargar todo el stock en Excel',
+    keywords: 'exportar descargar bajar stock excel csv planilla inventario listado todo materiales reporte',
+    steps: ['Andá a Materiales.', 'Si querés solo una parte, filtrá por categoría, marca o texto. Sin filtros baja todo.', 'Tocá «Exportar stock (Excel)». Baja un archivo con una fila por material: Rosario (reservado y disponible), Santa Fe, Cañada, concesionarios y total.'],
+    action: 'goto:stock', actionLabel: 'Ir a Materiales', related: ['historial']
+  },
+  {
     id: 'historial', roles: ['staff', 'punto'], title: 'Ver quién movió algo o sacar un reporte',
     keywords: 'historial reporte informe excel exportar quien quién movio movió cuando cuándo registro movimientos',
     steps: ['Andá a Historial.', 'Filtrá por texto, tipo, depósito, marca o fechas.', 'Con «Exportar Excel (CSV)» bajás lo filtrado.'],

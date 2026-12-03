@@ -781,13 +781,16 @@ export default function App() {
   // Para la tabla de Materiales: stock del Depósito Santa Fe aparte y «Otros» (Cañada + concesionarios)
   const sfDepot = useMemo(() => destinations.find(d => d.is_depot && norm(d.name).includes('santa fe')) || null, [destinations]);
   const stockBySite = useMemo(() => {
-    const sf = {}, others = {};
+    // Para exportar también se separa «Otros» en otros depósitos (Cañada) y concesionarios
+    const sf = {}, others = {}, depots = {}, dealers = {};
+    const add = (acc, r) => { acc[r.item_id] = (acc[r.item_id] || 0) + (r.qty || 0); };
     destStock.forEach(r => {
-      const acc = sfDepot && r.destination_id === sfDepot.id ? sf : others;
-      acc[r.item_id] = (acc[r.item_id] || 0) + (r.qty || 0);
+      if (sfDepot && r.destination_id === sfDepot.id) { add(sf, r); return; }
+      add(others, r);
+      add(depotIds.has(r.destination_id) ? depots : dealers, r);
     });
-    return { sf, others };
-  }, [destStock, sfDepot]);
+    return { sf, others, depots, dealers };
+  }, [destStock, sfDepot, depotIds]);
 
   const linesByShipment = useMemo(() => {
     const acc = {};
@@ -1334,16 +1337,27 @@ function StockTable({ items: filtered, allItems, categories, inDepots, stockBySi
   const cur = Math.min(page, pages - 1);
   const items = searching ? sorted.slice(cur * PAGE, cur * PAGE + PAGE) : [];
   const catNames = categories.map(c => c.name);
+  // Baja el stock de los materiales que se ven con los filtros actuales (sin filtros: todos). Mismo orden que la tabla.
+  const exportStock = () => downloadCsv(
+    `stock-materiales-${todayStr()}.csv`,
+    ['Material', 'Categoría', 'Marca', 'Tipo', 'Unidad', 'Depósito Rosario', 'Reservado en eventos', 'Disponible en Rosario', 'Mínimo Rosario', 'Depósito Santa Fe', 'Otros depósitos (Cañada)', 'Concesionarios', 'Total', 'Notas'],
+    sorted.map(i => {
+      const ros = i.stock_nucleo || 0, res = reserved?.[i.id] || 0;
+      const sf = stockBySite?.sf[i.id] || 0, dep = stockBySite?.depots?.[i.id] || 0, dl = stockBySite?.dealers?.[i.id] || 0;
+      return [i.name, i.category, i.brand || 'Genérico', i.kind === 'equipamiento' ? 'Equipamiento' : 'Consumible', i.unit || '', ros, res, Math.max(0, ros - res), Number(i.reorder_nucleo) || 0, sf, dep, dl, ros + sf + dep + dl, i.notes || ''];
+    })
+  );
   return (
     <section className="card">
       <div className="card-head">
         <h2>Materiales</h2>
-        {isStaff && (
-          <div className="head-actions">
+        <div className="head-actions stock-actions">
+          <button type="button" className="secondary-btn" onClick={exportStock} disabled={!sorted.length} title="Baja los materiales que coinciden con los filtros (sin filtros: todos)">Exportar stock (Excel)</button>
+          {isStaff && <>
             <button type="button" className="secondary-btn" onClick={onCount}>Conteo físico</button>
             <button type="button" className="secondary-btn" onClick={onImport}>Importar planilla</button>
-          </div>
-        )}
+          </>}
+        </div>
       </div>
       <div className="filters-row">
         <label className="filter-label">Buscar<input value={query} onChange={e => setQuery(e.target.value)} placeholder="Nombre o marca…" /></label>

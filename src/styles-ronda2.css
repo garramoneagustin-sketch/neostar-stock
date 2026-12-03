@@ -209,3 +209,6 @@ table.matrix td small { display: block; color: #5b6478; font-size: 12px; }
 
 /* Conteo físico: casillero en línea dentro del formulario */
 .form-grid label.check-inline { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+
+/* Materiales: Exportar stock, Conteo físico e Importar planilla en una fila (se acomodan solos en pantallas angostas) */
+.stock-actions .secondary-btn { width: auto; white-space: nowrap; padding: 10px 16px; }
