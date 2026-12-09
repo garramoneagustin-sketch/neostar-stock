@@ -111,9 +111,17 @@ export const GUIDES = [
     action: 'goto:depositos', actionLabel: 'Ir a Depósitos y puntos', related: ['envio-deposito']
   },
   {
+    id: 'entrega-deposito', roles: ['staff'], title: 'Registrar algo que se entregó desde el Depósito Santa Fe o Cañada',
+    strong: 'entregar entregue entregué santa fe cañada',
+    keywords: 'entregar entrego entregue entregué regalo cliente uso interno salida sacar descontar deposito depósito santa fe cañada canada',
+    steps: ['Andá a «Depósitos y puntos» y elegí el depósito (si tenés uno asignado, se abre solo).', 'En el material, tocá «Entregar».', 'Poné la cantidad, el motivo y a quién o para qué. Si es incidencia con cliente, también apellido y patente.'],
+    notes: ['Se descuenta del stock de ese depósito, no de Rosario.', 'Para algo que sale de Rosario, usá «Retiro».'],
+    action: 'goto:depositos', actionLabel: 'Ir a Depósitos y puntos', related: ['cargar-deposito', 'retiro']
+  },
+  {
     id: 'cargar-deposito', roles: ['staff'], title: 'Cargar stock en Santa Fe o Cañada que no vino desde Rosario',
     keywords: 'cargar carga stock deposito depósito santa fe cañada canada ya estaba llego por otro lado proveedor directo',
-    steps: ['Andá a «Depósitos y puntos» y elegí el depósito.', 'Tocá «+ Cargar stock», elegí el material, la cantidad y el motivo.'],
+    steps: ['Andá a «Depósitos y puntos» y elegí el depósito.', 'Tocá «+ Cargar stock», elegí el material, la cantidad y el motivo.', 'Si el material todavía no existe, crealo con «+ Nuevo» → «Material nuevo» y elegí el depósito en «¿Dónde está el stock inicial?».'],
     notes: ['No lo uses para lo que manda Rosario: eso se suma solo cuando el depósito recibe el envío. Si no, queda contado dos veces.'],
     action: 'goto:depositos', actionLabel: 'Ir a Depósitos y puntos', related: ['envio-deposito']
   },
@@ -155,8 +163,8 @@ export const GUIDES = [
   {
     id: 'material', roles: ['staff'], title: 'Dar de alta un material nuevo',
     keywords: 'nuevo material alta crear agregar producto articulo artículo cargar material',
-    steps: ['Tocá «+ Nuevo» → «Material nuevo».', 'Nombre (tipo + detalle, sin la marca), tipo, categoría y marca.', 'Opcional: stock inicial en Rosario, mínimo para la alerta, demora del proveedor y fotos.', 'Tocá «Guardar». Si existe para otra marca, «Guardar y crear otra marca».'],
-    notes: ['No puede haber dos materiales con el mismo nombre y la misma marca.'],
+    steps: ['Tocá «+ Nuevo» → «Material nuevo».', 'Nombre (tipo + detalle, sin la marca), tipo, categoría y marca.', 'Opcional: stock inicial (elegí dónde está: Rosario, Santa Fe o Cañada), mínimo para la alerta, demora del proveedor y fotos.', 'Tocá «Guardar». Si existe para otra marca, «Guardar y crear otra marca».'],
+    notes: ['No puede haber dos materiales con el mismo nombre y la misma marca.', 'Si tenés un depósito asignado (por ejemplo, Santa Fe), el stock inicial se propone ahí. Revisalo antes de guardar.'],
     action: 'item', actionLabel: 'Abrir «Material nuevo»', related: ['importar', 'editar-material']
   },
   {

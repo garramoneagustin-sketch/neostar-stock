@@ -390,7 +390,10 @@ export default function App() {
       ...(editingItem ? { photo_urls: form.photo_urls || [] } : {})
     };
     // El stock NO se edita acá: al crear se carga el inicial; después solo con Ingreso/Retiro/Movimiento/Ajuste.
-    const payload = editingItem ? base : { ...base, stock_nucleo: Number(form.stock_nucleo) || 0 };
+    // Dónde está el stock inicial: Rosario ('') o un depósito (Santa Fe / Cañada). Por defecto, el depósito asignado al usuario.
+    const initDest = editingItem ? '' : (form.stock_dest ?? defaultStockDest);
+    const initQty = Number(form.stock_nucleo) || 0;
+    const payload = editingItem ? base : { ...base, stock_nucleo: initDest ? 0 : initQty };
     const files = form.photoFiles || [];
     const existing = editingItem ? (form.photo_urls || []) : [];
     setBusy(true); setError(''); setNotice('');
@@ -405,6 +408,11 @@ export default function App() {
       if (err) { setError(friendlyError(err.message)); return; }
       let msg = editingItem ? 'Material actualizado' : 'Material creado';
       let warn = '';
+      if (!editingItem && initDest && initQty > 0) {
+        const st = await supabase.rpc('adjust_stock', { p_item_id: saved.id, p_destination_id: initDest, p_new_qty: initQty, p_reason: 'Stock inicial al dar de alta el material' });
+        if (st.error) warn = `El material se creó pero el stock inicial no se pudo cargar en ${destById[initDest]?.name || 'el depósito'}: ${friendlyError(st.error.message)}. Cargalo con «+ Cargar stock» en Depósitos y puntos.`;
+        else msg += ` con ${initQty} en ${destById[initDest]?.name || 'el depósito'}`;
+      }
       // Fotos quitadas: se borra el archivo del almacenamiento (si no se puede, la foto igual deja de mostrarse)
       if (editingItem) {
         const before = items.find(x => x.id === editingItem)?.photo_urls || [];
@@ -429,7 +437,7 @@ export default function App() {
         const used = new Set(items.filter(x => x.name.trim().toLowerCase() === saved.name.trim().toLowerCase()).map(x => x.brand || 'Genérico'));
         used.add(saved.brand || 'Genérico');
         const nextBrand = ['Genérico', ...BRANDS].find(b => !used.has(b)) || 'Genérico';
-        setForm({ ...emptyItem, name: saved.name, kind: saved.kind, category: saved.category, brand: nextBrand, occasion: saved.occasion || '', reorder_nucleo: saved.reorder_nucleo || 0, lead_time_days: saved.lead_time_days ?? 15, photoFiles: [] });
+        setForm({ ...emptyItem, stock_dest: initDest, name: saved.name, kind: saved.kind, category: saved.category, brand: nextBrand, occasion: saved.occasion || '', reorder_nucleo: saved.reorder_nucleo || 0, lead_time_days: saved.lead_time_days ?? 15, photoFiles: [] });
         setEditingItem(null); setNotice(`${warn ? `${msg}. Atención: ${warn}` : msg}. Elegí la marca y el stock de la siguiente.`); loadData(true);
       } else {
         setModal(null); setNotice(warn ? `${msg}. Atención: ${warn}` : msg); setForm(emptyItem); setEditingItem(null); loadData(true);
@@ -770,6 +778,8 @@ export default function App() {
 
   // ---------- Derivados ----------
   const destById = useMemo(() => Object.fromEntries(destinations.map(d => [d.id, d])), [destinations]);
+  // Material nuevo: el stock inicial va por defecto al depósito asignado al usuario (p. ej. Santi → Santa Fe); si no tiene, a Rosario
+  const defaultStockDest = (profile?.destination_id && destById[profile.destination_id]?.is_depot && destById[profile.destination_id]?.active !== false) ? profile.destination_id : '';
   const itemById = useMemo(() => Object.fromEntries(items.map(i => [i.id, i])), [items]);
 
   const depotIds = useMemo(() => new Set(destinations.filter(d => d.is_depot).map(d => d.id)), [destinations]);
@@ -1028,7 +1038,7 @@ export default function App() {
 
       {modal?.type === 'confirm' && <ConfirmModal modal={modal} onClose={() => setModal(null)} />}
       {modal?.type === 'photos' && <PhotoViewer item={modal.item} onClose={() => setModal(null)} />}
-      {modal?.type === 'item' && <ItemModal categories={categories} form={form} setForm={setForm} editing={Boolean(editingItem)} onClose={() => setModal(null)} onSubmit={saveItem} />}
+      {modal?.type === 'item' && <ItemModal categories={categories} form={form} setForm={setForm} editing={Boolean(editingItem)} depots={destinations.filter(d => d.is_depot && d.active !== false)} defaultStockDest={defaultStockDest} onClose={() => setModal(null)} onSubmit={saveItem} />}
       {modal?.type === 'count' && <CountModal modal={modal} setModal={setModal} items={items} destStock={destStock} destinations={destinations} reserved={reserved} canPick={!isPunto} onClose={() => setModal(null)} onSubmit={saveCount} />}
       {modal?.type === 'help' && <HelpModal tab={tab} role={role} isPunto={isPunto} canOperate={isStaff || isPunto} canSendOwn={!!(isPunto && myOwnDest?.supplies_dealers)} onAction={runHelpAction} onClose={() => setModal(null)} />}
       {modal?.type === 'import' && <ImportModal categories={categories} destinations={destinations} items={items} onClose={() => setModal(null)} onSubmit={saveImport} />}
@@ -2004,7 +2014,7 @@ function PhotoViewer({ item, onClose }) {
   );
 }
 
-function ItemModal({ categories, form, setForm, editing, onClose, onSubmit }) {
+function ItemModal({ categories, form, setForm, editing, depots = [], defaultStockDest = '', onClose, onSubmit }) {
   const { busy } = React.useContext(UiCtx);
   const [fileMsg, setFileMsg] = useState('');
   const brandInName = nameHasBrand(form.name);
@@ -2033,7 +2043,12 @@ function ItemModal({ categories, form, setForm, editing, onClose, onSubmit }) {
         {form.category === 'Regalos' && (
           <label>Ocasión<select value={form.occasion} onChange={e => set('occasion', e.target.value)}><option value="">—</option><option>Nuevo</option><option>Usado</option><option>Service</option><option>Postventa</option></select></label>
         )}
-        {!editing && <label>Stock inicial en Depósito Rosario<input type="number" min="0" value={form.stock_nucleo} onChange={e => set('stock_nucleo', e.target.value)} /></label>}
+        {!editing && <label>¿Dónde está el stock inicial?<select value={form.stock_dest ?? defaultStockDest} onChange={e => set('stock_dest', e.target.value)}>
+            <option value="">{ROSARIO}</option>
+            {depots.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select></label>}
+        {!editing && <label>Stock inicial en {(form.stock_dest ?? defaultStockDest) ? (depots.find(d => d.id === (form.stock_dest ?? defaultStockDest))?.name || 'el depósito') : ROSARIO}<input type="number" min="0" value={form.stock_nucleo} onChange={e => set('stock_nucleo', e.target.value)} />
+          {(form.stock_dest ?? defaultStockDest) && <small className="field-help">Se suma a ese depósito. Depósito Rosario queda en 0.</small>}</label>}
         <label>Mínimo Depósito Rosario (recompra)<input type="number" min="0" value={form.reorder_nucleo} onChange={e => set('reorder_nucleo', e.target.value)} /></label>
         <label>Demora del proveedor (días)<input type="number" min="0" value={form.lead_time_days} onChange={e => set('lead_time_days', e.target.value)} />
           <small className="field-help">Se usa para avisarte cuándo recomprar.</small></label>
