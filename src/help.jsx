@@ -271,8 +271,17 @@ export const GUIDES = [
   {
     id: 'p-cargar', roles: ['punto'], title: 'Cargar stock que no vino desde Rosario',
     keywords: 'cargar agregar sumar stock llego por otro lado proveedor directo encontre encontré',
-    steps: ['Si es algo que ya tenías y nunca cargaste, usá «Conteo físico» (ver «Cargar todo lo que ya tengo en mi depósito»).', 'Si llegó algo nuevo por otro lado, avisale a Marketing qué llegó, cuánto y de dónde: lo carga con «+ Cargar stock» en tu depósito.'],
-    notes: ['Lo que manda Rosario no hace falta cargarlo: se suma solo cuando recibís el envío.']
+    steps: ['Andá a «Mi depósito» y tocá «+ Cargar stock».', 'Elegí el material, la cantidad y el motivo (por ejemplo, «compra propia» o «estaba y no se había cargado»).', 'Tocá «Cargar». Se suma a tu depósito.'],
+    notes: ['Lo que manda Rosario NO se carga acá: se suma solo cuando recibís el envío. Si lo cargás también, queda contado dos veces.', 'Si el material no aparece en la lista, crealo con «+ Material nuevo».', 'Marketing revisa las cargas que hacen los depósitos.'],
+    action: 'goto:mideposito', actionLabel: 'Ir a Mi depósito'
+  },
+  {
+    id: 'p-material', roles: ['punto'], title: 'Cargar un material que no está en la lista',
+    strong: 'material nuevo no aparece no esta no está',
+    keywords: 'material nuevo alta crear agregar producto no aparece no esta no está falta lista catalogo catálogo portapatente',
+    steps: ['Primero buscalo bien en «+ Cargar stock» (por nombre o por marca): puede estar con otro nombre.', 'Si no está, en «Mi depósito» tocá «+ Material nuevo».', 'Nombre (tipo + detalle, sin la marca), tipo, categoría y marca. En «Stock inicial» poné cuántos tenés.', 'Tocá «Guardar». Se crea el material y la cantidad se suma a tu depósito.'],
+    notes: ['La marca va en su propio campo. Ej: nombre «Portapatente», marca «Nissan».', 'Fotos, mínimos y demás datos los completa Marketing.'],
+    action: 'goto:mideposito', actionLabel: 'Ir a Mi depósito', related: ['p-cargar']
   },
   {
     id: 'p-minimo', roles: ['punto'], title: 'Que me avise cuando algo se está acabando',

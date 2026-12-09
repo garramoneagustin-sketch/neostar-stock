@@ -394,6 +394,13 @@ export default function App() {
     const initDest = editingItem ? '' : (form.stock_dest ?? defaultStockDest);
     const initQty = Number(form.stock_nucleo) || 0;
     const payload = editingItem ? base : { ...base, stock_nucleo: initDest ? 0 : initQty };
+    if (isPunto) {
+      if (editingItem) { setError('Los materiales los edita Marketing.'); return; }
+      run(supabase.rpc('create_point_item', {
+        p_name: base.name, p_kind: base.kind, p_category: base.category, p_brand: base.brand, p_qty: initQty
+      }), initQty > 0 ? `Material creado con ${initQty} en tu depósito. Marketing lo va a revisar.` : 'Material creado. Marketing lo va a revisar.', () => { setForm(emptyItem); setEditingItem(null); });
+      return;
+    }
     const files = form.photoFiles || [];
     const existing = editingItem ? (form.photo_urls || []) : [];
     setBusy(true); setError(''); setNotice('');
@@ -1015,6 +1022,7 @@ export default function App() {
               onReturn={(r) => setModal({ type: 'return', destination_id: selectedDest, item_id: r.item_id, name: itemById[r.item_id]?.name, available: r.qty, qty: 1, notes: '', place: destById[selectedDest]?.name })}
               onDeliver={(r) => setModal({ type: 'pwithdraw', destination_id: selectedDest, item_id: r.item_id, name: itemById[r.item_id]?.name, available: r.qty, qty: 1, reason_type: '', reason_detail: '', recipient_last_name: '', vehicle_plate: '', notes: '' })}
               onStockIn={() => setModal({ type: 'pstockin', destination_id: selectedDest, item_id: '', qty: 1, notes: '' })}
+              onNewItem={isPunto ? () => { setEditingItem(null); setForm(emptyItem); setError(''); setNotice(''); setModal({ type: 'item' }); } : null}
               onMin={(r) => setModal({ type: 'pmin', destination_id: selectedDest, item_id: r.item_id, name: itemById[r.item_id]?.name, min: r.min_qty })}
               onAdjust={(r) => setModal({ type: 'adjust', item_id: r.item_id, name: itemById[r.item_id]?.name, destination_id: selectedDest, current: r.qty, new_qty: r.qty, reason: '', place: destById[selectedDest]?.name })} />
           ) :
@@ -1038,7 +1046,7 @@ export default function App() {
 
       {modal?.type === 'confirm' && <ConfirmModal modal={modal} onClose={() => setModal(null)} />}
       {modal?.type === 'photos' && <PhotoViewer item={modal.item} onClose={() => setModal(null)} />}
-      {modal?.type === 'item' && <ItemModal categories={categories} form={form} setForm={setForm} editing={Boolean(editingItem)} depots={destinations.filter(d => d.is_depot && d.active !== false)} defaultStockDest={defaultStockDest} onClose={() => setModal(null)} onSubmit={saveItem} />}
+      {modal?.type === 'item' && <ItemModal isPunto={isPunto} categories={categories} form={form} setForm={setForm} editing={Boolean(editingItem)} depots={destinations.filter(d => d.is_depot && d.active !== false)} defaultStockDest={defaultStockDest} onClose={() => setModal(null)} onSubmit={saveItem} />}
       {modal?.type === 'count' && <CountModal modal={modal} setModal={setModal} items={items} destStock={destStock} destinations={destinations} reserved={reserved} canPick={!isPunto} onClose={() => setModal(null)} onSubmit={saveCount} />}
       {modal?.type === 'help' && <HelpModal tab={tab} role={role} isPunto={isPunto} canOperate={isStaff || isPunto} canSendOwn={!!(isPunto && myOwnDest?.supplies_dealers)} onAction={runHelpAction} onClose={() => setModal(null)} />}
       {modal?.type === 'import' && <ImportModal categories={categories} destinations={destinations} items={items} onClose={() => setModal(null)} onSubmit={saveImport} />}
@@ -1464,7 +1472,7 @@ function DestSelect({ destinations, value, onChange }) {
   );
 }
 
-function DepositoView({ viewToggle, onCount, sentList, madeList, linesByShipment, lastSent, isDepot, isPunto, canOperate, destinations, selectedDest, setSelectedDest, onSend, rows, status, itemById, inTransit, onGoReceive, onDeliver, onStockIn, onReturn, onMin, onAdjust }) {
+function DepositoView({ viewToggle, onCount, sentList, madeList, linesByShipment, lastSent, isDepot, isPunto, canOperate, destinations, selectedDest, setSelectedDest, onSend, rows, status, itemById, inTransit, onGoReceive, onDeliver, onStockIn, onNewItem, onReturn, onMin, onAdjust }) {
   const statusByItem = Object.fromEntries(status.map(s => [s.item_id, s]));
   const dest = destinations.find(d => d.id === selectedDest);
   const canSend = canOperate && isDepot && dest?.supplies_dealers;
@@ -1531,7 +1539,8 @@ function DepositoView({ viewToggle, onCount, sentList, madeList, linesByShipment
           {canOperate && (
             <div className="head-actions">
               <button type="button" className="secondary-btn" onClick={onCount}>Conteo físico</button>
-              {isDepot && !isPunto && <button className="primary-btn" onClick={onStockIn}>+ Cargar stock</button>}
+              {isPunto && onNewItem && <button type="button" className="secondary-btn" onClick={onNewItem}>+ Material nuevo</button>}
+              {isDepot && <button className="primary-btn" onClick={onStockIn}>+ Cargar stock</button>}
             </div>
           )}
         </div>
@@ -2014,7 +2023,7 @@ function PhotoViewer({ item, onClose }) {
   );
 }
 
-function ItemModal({ categories, form, setForm, editing, depots = [], defaultStockDest = '', onClose, onSubmit }) {
+function ItemModal({ isPunto = false, categories, form, setForm, editing, depots = [], defaultStockDest = '', onClose, onSubmit }) {
   const { busy } = React.useContext(UiCtx);
   const [fileMsg, setFileMsg] = useState('');
   const brandInName = nameHasBrand(form.name);
@@ -2031,7 +2040,7 @@ function ItemModal({ categories, form, setForm, editing, depots = [], defaultSto
   };
   return (
     <Modal title={`${editing ? 'Editar' : 'Nuevo'} material`} onClose={onClose} onSubmit={onSubmit} submitLabel="Guardar"
-      extraActions={<button type="submit" className="secondary-btn" data-another="1" disabled={busy}>Guardar y crear otra marca</button>}>
+      extraActions={isPunto ? null : <button type="submit" className="secondary-btn" data-another="1" disabled={busy}>Guardar y crear otra marca</button>}>
       <div className="form-grid">
         <label>Nombre *<input required value={form.name} onChange={e => set('name', e.target.value)} placeholder="Tipo + detalle. Ej: Llavero metálico pintado" />
           <small className="field-help">La marca va en su propio campo, no en el nombre. Si el mismo material existe para varias marcas, cargá una vez cada marca con el mismo nombre.</small>
@@ -2043,17 +2052,18 @@ function ItemModal({ categories, form, setForm, editing, depots = [], defaultSto
         {form.category === 'Regalos' && (
           <label>Ocasión<select value={form.occasion} onChange={e => set('occasion', e.target.value)}><option value="">—</option><option>Nuevo</option><option>Usado</option><option>Service</option><option>Postventa</option></select></label>
         )}
-        {!editing && <label>¿Dónde está el stock inicial?<select value={form.stock_dest ?? defaultStockDest} onChange={e => set('stock_dest', e.target.value)}>
+        {!editing && !isPunto && <label>¿Dónde está el stock inicial?<select value={form.stock_dest ?? defaultStockDest} onChange={e => set('stock_dest', e.target.value)}>
             <option value="">{ROSARIO}</option>
             {depots.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select></label>}
         {!editing && <label>Stock inicial en {(form.stock_dest ?? defaultStockDest) ? (depots.find(d => d.id === (form.stock_dest ?? defaultStockDest))?.name || 'el depósito') : ROSARIO}<input type="number" min="0" value={form.stock_nucleo} onChange={e => set('stock_nucleo', e.target.value)} />
           {(form.stock_dest ?? defaultStockDest) && <small className="field-help">Se suma a ese depósito. Depósito Rosario queda en 0.</small>}</label>}
-        <label>Mínimo Depósito Rosario (recompra)<input type="number" min="0" value={form.reorder_nucleo} onChange={e => set('reorder_nucleo', e.target.value)} /></label>
+        {!isPunto && <><label>Mínimo Depósito Rosario (recompra)<input type="number" min="0" value={form.reorder_nucleo} onChange={e => set('reorder_nucleo', e.target.value)} /></label>
         <label>Demora del proveedor (días)<input type="number" min="0" value={form.lead_time_days} onChange={e => set('lead_time_days', e.target.value)} />
-          <small className="field-help">Se usa para avisarte cuándo recomprar.</small></label>
+          <small className="field-help">Se usa para avisarte cuándo recomprar.</small></label></>}
       </div>
-      <div className="full-width photo-upload">
+      {isPunto && <p className="muted small">Revisá antes que el material no exista ya con otro nombre (buscalo en «+ Cargar stock»). Las fotos, mínimos y demás datos los completa Marketing.</p>}
+      {!isPunto && <div className="full-width photo-upload">
         <label>Fotos del material (JPG, PNG o WebP; se achican solas antes de subirse)
           <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={onFiles} />
         </label>
@@ -2070,7 +2080,7 @@ function ItemModal({ categories, form, setForm, editing, depots = [], defaultSto
             <small className="muted">Las fotos nuevas se suman. Con × quitás una (se aplica al guardar).</small>
           </div>
         )}
-      </div>
+      </div>}
       {editing && <p className="muted small">El stock no se edita acá. Para corregirlo usá «Ajustar stock» (queda registrado con motivo).</p>}
     </Modal>
   );
