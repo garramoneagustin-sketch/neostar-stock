@@ -1019,12 +1019,12 @@ export default function App() {
               onSend={() => openSend(selectedDest)}
               rows={destStock.filter(r => r.destination_id === selectedDest)} status={pointStatus.filter(p => p.destination_id === selectedDest)}
               itemById={itemById} inTransit={inTransit.filter(m => m.destination_id === selectedDest)} onGoReceive={() => goTab('recepcion')}
-              onReturn={(r) => setModal({ type: 'return', destination_id: selectedDest, item_id: r.item_id, name: itemById[r.item_id]?.name, available: r.qty, qty: 1, notes: '', place: destById[selectedDest]?.name })}
-              onDeliver={(r) => setModal({ type: 'pwithdraw', destination_id: selectedDest, item_id: r.item_id, name: itemById[r.item_id]?.name, available: r.qty, qty: 1, reason_type: '', reason_detail: '', recipient_last_name: '', vehicle_plate: '', notes: '' })}
+              onReturn={(r) => setModal({ type: 'return', destination_id: selectedDest, item_id: r.item_id, name: withBrand(itemById[r.item_id]), available: r.qty, qty: 1, notes: '', place: destById[selectedDest]?.name })}
+              onDeliver={(r) => setModal({ type: 'pwithdraw', destination_id: selectedDest, item_id: r.item_id, name: withBrand(itemById[r.item_id]), available: r.qty, qty: 1, reason_type: '', reason_detail: '', recipient_last_name: '', vehicle_plate: '', notes: '' })}
               onStockIn={() => setModal({ type: 'pstockin', destination_id: selectedDest, item_id: '', qty: 1, notes: '' })}
               onNewItem={isPunto ? () => { setEditingItem(null); setForm(emptyItem); setError(''); setNotice(''); setModal({ type: 'item' }); } : null}
-              onMin={(r) => setModal({ type: 'pmin', destination_id: selectedDest, item_id: r.item_id, name: itemById[r.item_id]?.name, min: r.min_qty })}
-              onAdjust={(r) => setModal({ type: 'adjust', item_id: r.item_id, name: itemById[r.item_id]?.name, destination_id: selectedDest, current: r.qty, new_qty: r.qty, reason: '', place: destById[selectedDest]?.name })} />
+              onMin={(r) => setModal({ type: 'pmin', destination_id: selectedDest, item_id: r.item_id, name: withBrand(itemById[r.item_id]), min: r.min_qty })}
+              onAdjust={(r) => setModal({ type: 'adjust', item_id: r.item_id, name: withBrand(itemById[r.item_id]), destination_id: selectedDest, current: r.qty, new_qty: r.qty, reason: '', place: destById[selectedDest]?.name })} />
           ) :
           tab === 'recepcion' ? <ReceptionTable rows={inTransit} diffRows={isPunto ? diffShipments.filter(x => x.destination_id === profile.destination_id) : diffShipments} lines={linesByShipment} canReceive={isStaff || isPunto} canResolve={isStaff} onReceive={openReception} onResolve={openResolve} /> :
           tab === 'ingresos' ? <RestockTable rows={restocks} /> :
@@ -1479,7 +1479,7 @@ function DepositoView({ viewToggle, onCount, sentList, madeList, linesByShipment
   const isEquip = (r) => itemById[r.item_id]?.kind === 'equipamiento';
   const consum = rows.filter(r => !isEquip(r));
   const equip = rows.filter(isEquip);
-  const nameCell = (r) => <td className="cell-main"><strong>{itemById[r.item_id]?.name || 'Material'}</strong><small>{itemById[r.item_id]?.category}</small></td>;
+  const nameCell = (r) => <td className="cell-main"><strong>{itemById[r.item_id] ? withBrand(itemById[r.item_id]) : 'Material'}</strong><small>{itemById[r.item_id]?.category}</small></td>;
   return (
     <>
       {!isPunto && (
